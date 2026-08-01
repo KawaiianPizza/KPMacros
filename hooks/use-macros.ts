@@ -106,11 +106,12 @@ export function useMacros(profileName: string) {
   const deleteMacro = useCallback(
     (macroId: string) => {
       const macro = macros.find((m) => m.id === macroId)
-      if (!macro) return
+      if (!macro || !macroId) return
 
       send("deleteMacro", {
         profile: profileName,
         name: macro.name,
+        id: macroId
       })
 
       setMacros((currentMacros) => currentMacros.filter((m) => m.id !== macroId))
