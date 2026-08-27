@@ -20,7 +20,23 @@ export default function MacroEditorPage() {
 
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [parsedMacroData, setParsedMacroData] = useState<MacroData | null>(null)
+  const [parsedMacroData, setParsedMacroData] = useState<MacroData>({
+    id: crypto.randomUUID(),
+    name: "",
+    enabled: true,
+    isMod: false,
+    type: "Hotkey",
+    activator: "",
+    loopMode: "Held",
+    interrupt: true,
+    repeatDelay: 100,
+    modifiers: 0 as Modifiers,
+    modifierMode: "Inclusive",
+    start: [],
+    loop: [],
+    finish: [],
+    cooldown: 0
+  })
   const [profileName, setProfileName] = useState<string>("")
   const [macroName, setMacroName] = useState<string | null>(null)
 
@@ -79,27 +95,6 @@ export default function MacroEditorPage() {
               `Failed to parse macro data: ${parseError instanceof Error ? parseError.message : "Unknown error"}`,
             )
           }
-        } else {
-          const defaultMacroData: MacroData = {
-            id: crypto.randomUUID(),
-            name: "",
-            enabled: true,
-            isMod: false,
-            type: "Hotkey",
-            activator: "",
-            loopMode: "Held",
-            interrupt: true,
-            repeatDelay: 100,
-            modifiers: 0 as Modifiers,
-            modifierMode: "Inclusive",
-            start: [],
-            loop: [],
-            finish: [],
-            cooldown: 0
-          }
-
-          setParsedMacroData(defaultMacroData)
-          console.log("Creating new macro with default data:", defaultMacroData)
         }
       }
       once("getMacro", { profile, id: macroId }, getMacroHandler)

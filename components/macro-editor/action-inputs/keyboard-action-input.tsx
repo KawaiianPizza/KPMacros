@@ -50,7 +50,7 @@ export default function KeyboardActionInput({ action, onChange, compact }: Keybo
       setWindows(data)
       setIsLoadingWindows(false)
     }
-    
+
     if (!openDialog) {
       off("windows", handleWindows)
       return
@@ -78,8 +78,8 @@ export default function KeyboardActionInput({ action, onChange, compact }: Keybo
   const handleFilterCommand = (value: string, search: string, keywords?: string[] | undefined) => {
     let searchIndex = 0;
     const searchLower = search.toLowerCase();
-    const valueLower = value.toLowerCase();
-
+    const valueLower = (keywords?.join() + value).toLowerCase();
+    if (valueLower.length === 0) return 0;
     for (let i = 0; i < valueLower.length; i++) {
       if (valueLower[i] === searchLower[searchIndex]) {
         searchIndex++;
@@ -109,7 +109,7 @@ export default function KeyboardActionInput({ action, onChange, compact }: Keybo
               </Button>
             </PopoverTrigger>
             <PopoverContent className="p-0 md:w-96">
-              <Command filter={handleFilterCommand} onChange={(e) => handleSearchChange((e.target as HTMLInputElement).value)}>
+              <Command filter={handleFilterCommand} onChange={(e) => handleSearchChange((e.target as HTMLInputElement).value)} value={String(KEYCODES.find(e => e.value == action.key)?.keyCode)}>
                 <CommandInput placeholder="Search key..." />
                 <CommandEmpty>No key found.</CommandEmpty>
                 <CommandGroup>
@@ -121,14 +121,14 @@ export default function KeyboardActionInput({ action, onChange, compact }: Keybo
 
                           return (
                             <>
-                              <CommandItem key={keycode.value} value={keycode.value + keycode.label} onSelect={() => handleKeycodeSelect(keycode.value)}
+                              <CommandItem key={keycode.keyCode} value={String(keycode.keyCode)} keywords={[keycode.label]} onSelect={() => handleKeycodeSelect(keycode.value)}
                                 className="group w-auto min-w-fit shrink-0 gap-0.5">
                                 {keycode.label == "Space bar" ? "Spacebar" :
                                   keycode.label.length === 3 && keycode.label[1] === ' '
                                     ? <>{keycode.label[0]}<span className="text-[0.625rem] leading-5 tracking-[-0.25rem] text-input-text/65 group-data-[selected='true']:text-active/65">{keycode.label[2]}</span></>
                                     : keycode.label}
                               </CommandItem>
-                              {keycode.endBlock && <div className="w-full border-t border-border/35 my-1"></div>}
+                              {keycode.endBlock && <CommandItem key={keycode.keyCode + 'seperator'} className="w-full border-t border-border/35 my-1 p-0"></CommandItem>}
                             </>)
                         })}
                       </div>
