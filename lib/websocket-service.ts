@@ -160,13 +160,6 @@ class WebSocketService {
       this.addToQueue(action, data)
     } else {
       this.priorityQueue.push({ action, data })
-
-      if (action === "batchUpdateMacros") {
-        console.log(`Queuing batch update for ${data.macros?.length || 0} macros`)
-      } else {
-        //console.log({ [action]: data })
-      }
-
       if (!this.socket || this.socket.readyState >= WebSocket.CLOSING) {
         this.connect()
       }

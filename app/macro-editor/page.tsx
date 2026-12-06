@@ -8,7 +8,7 @@ import { MacroEditorProvider } from "@/contexts/macro-editor-context"
 import { useToast } from "@/hooks/use-toast"
 import { Card, CardContent } from "@/components/ui/card"
 import { AlertTriangle } from "lucide-react"
-import { MacroData, Modifiers, WebSocketMessage } from "@/lib/types"
+import { MacroData, Modifiers, WebSocketMessage, WSUIMessage } from "@/lib/types"
 import { useWebSocketUI } from "@/hooks/use-websocketUI"
 
 
@@ -20,23 +20,7 @@ export default function MacroEditorPage() {
 
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [parsedMacroData, setParsedMacroData] = useState<MacroData>({
-    id: crypto.randomUUID(),
-    name: "",
-    enabled: true,
-    isMod: false,
-    type: "Hotkey",
-    activator: "",
-    loopMode: "Held",
-    interrupt: true,
-    repeatDelay: 100,
-    modifiers: 0 as Modifiers,
-    modifierMode: "Inclusive",
-    start: [],
-    loop: [],
-    finish: [],
-    cooldown: 0
-  })
+  const [parsedMacroData, setParsedMacroData] = useState<MacroData>()
   const [profileName, setProfileName] = useState<string>("")
   const [macroName, setMacroName] = useState<string | null>(null)
 
@@ -60,18 +44,17 @@ export default function MacroEditorPage() {
 
       setProfileName(profile)
       setMacroName(name)
-      const getMacroHandler = (data: MacroData) => {
-        if (data) {
+      const getMacroHandler = (data: WSUIMessage) => {
+        if (data.success) {
           try {
-            const parsedData = data
-
+            const parsedData = data.message
             if (!parsedData || typeof parsedData !== "object") {
               throw new Error("Invalid macro data format")
             }
 
             const validatedMacroData: MacroData = {
               id: parsedData.id || crypto.randomUUID(),
-              name: parsedData.name || name || "Untitled Macro",
+              fileName: parsedData.fileName || name || "Untitled Macro",
               enabled: typeof parsedData.enabled === "boolean" ? parsedData.enabled : true,
               isMod: parsedData.isMod || false,
               type: ["Hotkey", "Command"].includes(parsedData.type) ? parsedData.type : "Hotkey",
@@ -95,6 +78,24 @@ export default function MacroEditorPage() {
               `Failed to parse macro data: ${parseError instanceof Error ? parseError.message : "Unknown error"}`,
             )
           }
+        } else {
+          setParsedMacroData({
+            id: crypto.randomUUID(),
+            fileName: "",
+            enabled: true,
+            isMod: false,
+            type: "Hotkey",
+            activator: "",
+            loopMode: "Held",
+            interrupt: true,
+            repeatDelay: 100,
+            modifiers: 0 as Modifiers,
+            modifierMode: "Inclusive",
+            start: [],
+            loop: [],
+            finish: [],
+            cooldown: 0
+          })
         }
       }
       once("getMacro", { profile, id: macroId }, getMacroHandler)

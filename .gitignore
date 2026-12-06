@@ -32,3 +32,4 @@ public/icon.ico
 
 # lock files
 *.lock
+pnpm-lock.yaml

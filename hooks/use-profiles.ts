@@ -15,7 +15,6 @@ export function useProfiles() {
   const searchParams = useSearchParams()
   const [profiles, setProfiles] = useState<Profile[]>(DEFAULT_PROFILES)
   const [selectedProfile, setSelectedProfile] = useState<string>(searchParams.get("profile") || "Global")
-  const [deletingProfile, setDeletingProfile] = useState<string>()
   const [isLoading, setIsLoading] = useState(false)
   const { once } = useWebSocketUI()
   const { toast } = useToast()
@@ -61,8 +60,7 @@ export function useProfiles() {
             title: "Profile deleted",
             description: "Profile has been deleted successfully.",
           })
-          setProfiles(prev => prev.filter(e => e.name !== deletingProfile))
-          setDeletingProfile(undefined)
+          setProfiles(prev => prev.filter(e => e.name !== profileName))
         } else if (response.error) {
           toast({
             title: "Error deleting profile",
@@ -71,7 +69,6 @@ export function useProfiles() {
           })
         }
       }
-      setDeletingProfile(profileName)
       once("deleteProfile", { name: profileName }, handleProfileDeleted)
     },
     [toast],

@@ -66,7 +66,7 @@ export default function MacroList({
               )}
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="font-medium text-info-text">{macro.name}</h3>
+                  <h3 className="font-medium text-info-text">{macro.fileName}</h3>
                   <Badge>{macro.type}</Badge>
                   <Badge
                     variant={macro.enabled ? "default" : "outline"}
@@ -140,7 +140,7 @@ export default function MacroList({
             <CardTitle className="text-xl">Macros for {selectedProfile}</CardTitle>
             <CardDescription>
               {selectedMacro
-                ? `Selected: ${selectedMacro.name}`
+                ? `Selected: ${selectedMacro.fileName}`
                 : "Click on a macro to select it and view action options"}
             </CardDescription>
           </div>

@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from "react"
 import { useWebSocketUI } from "./use-websocketUI"
 import { useToast } from "@/hooks/use-toast"
-import { MacroData } from "@/lib/types"
+import { MacroData, WebSocketMessage } from "@/lib/types"
 
 interface PendingChange {
   macroId: string
@@ -11,14 +11,12 @@ interface PendingChange {
   timestamp: number
 }
 
-const AUTO_SAVE_DELAY = 1000
-
 export function useMacros(profileName: string) {
   const [macros, setMacros] = useState<MacroData[]>([])
   const [isLoading, setIsLoading] = useState(false)
-  const pendingChangesRef = useRef<Map<string, PendingChange>>(new Map())
-  const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   const { send, once } = useWebSocketUI()
+  const { toast } = useToast()
+
   const ensureMacroUUIDs = useCallback((macrosData: any[]): MacroData[] => {
     return macrosData.map((macro) => ({
       ...macro,
@@ -26,62 +24,31 @@ export function useMacros(profileName: string) {
     }))
   }, [])
 
-  const sendBatchedUpdates = useCallback(async (): Promise<void> => {
-    const pendingChanges = pendingChangesRef.current
-    if (pendingChanges.size === 0) return
-
-    try {
-      const handlebatchMacrosUpdated = (data: { success: boolean; errors?: any[] }) => {
-        if (!data.success) {
-          console.error("Batch update failed:", data.errors)
-        }
-      }
-
-      const macrosToUpdate = Array.from(pendingChanges.values()).map((change) => change.macro)
-      once("batchUpdateMacros", {
-        profile: profileName,
-        macros: macrosToUpdate,
-      }, handlebatchMacrosUpdated)
-
-      pendingChangesRef.current.clear()
-    } catch (error) {
-      console.error("Error sending batched updates:", error)
-    }
-  }, [profileName, send])
-
-  const scheduleAutoSave = useCallback((): void => {
-    if (saveTimeoutRef.current) {
-      clearTimeout(saveTimeoutRef.current)
-    }
-    saveTimeoutRef.current = setTimeout(sendBatchedUpdates, AUTO_SAVE_DELAY)
-  }, [sendBatchedUpdates])
-
-  const addPendingChange = useCallback(
-    (macro: MacroData): void => {
-      const newChange: PendingChange = {
-        macroId: macro.id!,
-        macro: { ...macro },
-        timestamp: Date.now(),
-      }
-
-      pendingChangesRef.current.set(macro.id!, newChange)
-      scheduleAutoSave()
-    },
-    [scheduleAutoSave],
-  )
-
   const updateMacro = useCallback(
     (macroId: string, updates: Partial<Pick<MacroData, "enabled" | "loopMode">>) => {
       const macro = macros.find((m) => m.id === macroId)
       if (!macro) return
 
-      const updatedMacro = { ...macro, ...updates, oldName: macro.name }
-
-      setMacros((currentMacros) => currentMacros.map((m) => (m.id === macroId ? updatedMacro : m)))
-
-      addPendingChange(updatedMacro)
+      const updatedMacro = { ...macro, ...updates }
+      once("modifyMacro", {
+        profile: profileName,
+        action: "save",
+        data: {
+          macro: updatedMacro,
+          overwrite: true
+        },
+      }, (data) => {
+        if (data.success)
+          setMacros((currentMacros) => currentMacros.map((m) => (m.id === macroId ? updatedMacro : m)))
+        else
+          toast({
+            title: "Failed to update macro",
+            description: "Please try again or relaunch the program and try again",
+            variant: "destructive",
+          })
+      })
     },
-    [macros, addPendingChange],
+    [macros],
   )
 
   const renameMacro = useCallback(
@@ -89,16 +56,23 @@ export function useMacros(profileName: string) {
       const macro = macros.find((m) => m.id === macroId)
       if (!macro) return
 
-      send("saveMacro", {
+      once("modifyMacro", {
         profile: profileName,
-        macro: {
-          ...macro,
-          name: newName,
-          oldName: macro.name,
+        action: "rename",
+        data: {
+          newName,
+          oldName: macro.fileName,
         },
+      }, (data) => {
+        if (data.success)
+          setMacros((currentMacros) => currentMacros.map((m) => (m.id === macroId ? { ...m, name: newName } : m)))
+        else
+          toast({
+            title: "Failed to rename macro",
+            description: "Please try again or relaunch the program and try again",
+            variant: "destructive",
+          })
       })
-
-      setMacros((currentMacros) => currentMacros.map((m) => (m.id === macroId ? { ...m, name: newName } : m)))
     },
     [macros, profileName, send],
   )
@@ -108,14 +82,16 @@ export function useMacros(profileName: string) {
       const macro = macros.find((m) => m.id === macroId)
       if (!macro || !macroId) return
 
-      send("deleteMacro", {
+      send("modifyMacro", {
         profile: profileName,
-        name: macro.name,
-        id: macroId
+        action: "delete",
+        data: {
+          name: macro.fileName,
+          id: macroId
+        }
       })
 
       setMacros((currentMacros) => currentMacros.filter((m) => m.id !== macroId))
-      pendingChangesRef.current.delete(macroId)
     },
     [macros, profileName, send],
   )
@@ -126,7 +102,6 @@ export function useMacros(profileName: string) {
       const macrosWithUUIDs = ensureMacroUUIDs(data)
       setMacros(macrosWithUUIDs)
       setIsLoading(false)
-      pendingChangesRef.current.clear()
     }
 
     if (!profileName) return
@@ -134,20 +109,11 @@ export function useMacros(profileName: string) {
     once("getMacros", { profile: profileName }, handleMacros)
   }, [ensureMacroUUIDs, profileName])
 
-  useEffect(() => {
-    return () => {
-      if (saveTimeoutRef.current) {
-        clearTimeout(saveTimeoutRef.current)
-      }
-    }
-  }, [])
-
   return {
     macros,
     isLoading,
     updateMacro,
     renameMacro,
     deleteMacro,
-    sendBatchedUpdates,
   }
 }

@@ -66,7 +66,7 @@ interface MacroEditorContextType {
 }
 
 const createDefaultMacroData = (): MacroData => ({
-  name: "New Macro",
+  fileName: "New Macro",
   enabled: true,
   type: "Hotkey",
   activator: "",
@@ -107,7 +107,6 @@ export function MacroEditorProvider({
     if (initialMacroData) {
       const processedMacro = {
         ...initialMacroData,
-        oldName: initialMacroData.name,
         start: initialMacroData.start.map((action) => ({
           ...action,
           id: action.id || crypto.randomUUID(),
@@ -322,8 +321,7 @@ export function MacroEditorProvider({
 
     const macroToSave = macro.isMod ? {
       id: macro.id,
-      name: macro.name ? macro.name : macro.activator,
-      oldName: isEditingExisting ? macro.oldName : undefined,
+      name: macro.fileName ? macro.fileName : macro.activator,
       activator: macro.activator,
       modifiers: macro.modifiers,
       enabled: macro.enabled,
@@ -332,11 +330,10 @@ export function MacroEditorProvider({
       isMod: macro.isMod,
     } : {
       ...macro,
-      name: macro.name ? macro.name : macro.activator,
+      name: macro.fileName ? macro.fileName : macro.activator,
       start: macro.start.map(({ id, ...rest }) => rest),
       loop: macro.loop.map(({ id, ...rest }) => rest),
       finish: macro.finish.map(({ id, ...rest }) => rest),
-      oldName: isEditingExisting ? macro.oldName : undefined,
     }
 
     console.log("Saving macro:", {
@@ -348,8 +345,11 @@ export function MacroEditorProvider({
 
     const saveData = {
       profile: currentProfile,
-      macro: macroToSave,
-      isEditing: isEditingExisting,
+      action: "save",
+      data: {
+        macro: macroToSave,
+        overwrite: isEditingExisting,
+      }
     }
     const macroSaved = ({ message, success, error }: WSUIMessage) => {
       console.log(message, success, error)
@@ -357,7 +357,7 @@ export function MacroEditorProvider({
       if (success) {
         toast({
           title: isEditingExisting ? "Macro updated" : "Macro created",
-          description: `${macro.name} has been ${isEditingExisting ? "updated" : "created"} successfully.`,
+          description: `${macro.fileName} has been ${isEditingExisting ? "updated" : "created"} successfully.`,
           duration: 2000
         })
         const queryParams = new URLSearchParams({
@@ -378,7 +378,13 @@ export function MacroEditorProvider({
         setIsLoading(false)
       }
     }
-    once("saveMacro", saveData, macroSaved)
+
+    const currentMacro = {
+      ...macro,
+      fileName: undefined
+    }
+    send("modifyMacro", { profile: currentProfile, data: { macro: currentMacro, }, action: "stopTest" })
+    once("modifyMacro", saveData, macroSaved)
   }, [macro, currentProfile, currentMacroId, isEditingExisting, router, toast])
 
   const toggleTesting = useCallback(() => {
@@ -409,18 +415,30 @@ export function MacroEditorProvider({
       start: macro.start.map(({ id, ...rest }) => rest),
       loop: macro.loop.map(({ id, ...rest }) => rest),
       finish: macro.finish.map(({ id, ...rest }) => rest),
+      fileName: undefined
     }
 
     const macroData = {
       profile: currentProfile,
-      macro: macroToTest,
+      data: {
+        macro: macroToTest,
+      }
     }
     if (isTesting) {
-      send("testMacro", macroData)
+      send("modifyMacro", { ...macroData, action: "test" })
       return
     }
-    send("testMacroStop", macroData)
   }, [macro, isTesting])
+
+  useEffect(() => {
+    if (!isTesting) return;
+    const modifyMacroData = {
+      profile: currentProfile,
+      data: { macro }
+    }
+    send("modifyMacro", { ...modifyMacroData, action: "stopTest" })
+    return () => send("modifyMacro", { ...modifyMacroData, action: "stopTest" })
+  }, [isTesting])
 
 
   const cancelEditing = useCallback(() => {

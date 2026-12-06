@@ -6,8 +6,7 @@ export interface Profile {
 
 export interface MacroData {
   id?: string
-  name: string
-  oldName?: string
+  fileName: string
   isMod?: boolean
   enabled: boolean
   type: "Hotkey" | "Command"
@@ -60,25 +59,6 @@ export enum Modifiers {
   Win = 1 << 3,
   Any = 1 << 4,
   None = 1 << 5,
-}
-export interface BatchMacroUpdate {
-  profile: string
-  macro: MacroData
-}
-
-export interface BatchUpdateRequest {
-  profile: string
-  macros: BatchMacroUpdate[]
-}
-
-export interface BatchUpdateResponse {
-  success: boolean
-  errors?: Array<{
-    macroId: string
-    macroName: string
-    error: string
-  }>
-  updatedMacros?: MacroData[]
 }
 
 export interface Window {

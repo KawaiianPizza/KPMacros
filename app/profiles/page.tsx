@@ -38,7 +38,6 @@ function ProfilesContent() {
     updateMacro,
     renameMacro,
     deleteMacro,
-    sendBatchedUpdates,
   } = useMacros(selectedProfile)
 
   const { send } = useWebSocketUI()
@@ -106,7 +105,7 @@ function ProfilesContent() {
       if (macro) {
         toast({
           title: enabled ? "Macro enabled" : "Macro disabled",
-          description: `${macro.name} has been ${enabled ? "enabled" : "disabled"}.`,
+          description: `${macro.fileName} has been ${enabled ? "enabled" : "disabled"}.`,
           duration: 2000,
         })
       }
@@ -122,7 +121,7 @@ function ProfilesContent() {
       if (macro) {
         toast({
           title: "Loop mode updated",
-          description: `${macro.name} loop mode changed to ${loopMode}.`,
+          description: `${macro.fileName} loop mode changed to ${loopMode}.`,
           duration: 2000,
         })
       }
@@ -135,16 +134,14 @@ function ProfilesContent() {
       const macro = macros.find((m) => m.id === macroId)
       if (!macro) return
 
-      sendBatchedUpdates()
-
       const queryParams = new URLSearchParams({
         profile: selectedProfile,
         macroId,
-        macroName: macro.name,
+        macroName: macro.fileName,
       })
       router.push(`/macro-editor?${queryParams.toString()}`)
     },
-    [macros, selectedProfile, router, sendBatchedUpdates],
+    [macros, selectedProfile, router],
   )
 
   const handleRenameMacro = useCallback(
@@ -152,15 +149,15 @@ function ProfilesContent() {
       const macro = macros.find((m) => m.id === macroId)
       if (!macro) return
 
-      const newName = prompt("Enter new macro name:", macro.name)
-      if (!newName || newName === macro.name || !newName.trim()) return
+      const newName = prompt("Enter new macro name:", macro.fileName)
+      if (!newName || newName === macro.fileName || !newName.trim()) return
 
       const trimmedName = newName.trim()
       renameMacro(macroId, trimmedName)
 
       toast({
         title: "Macro renamed",
-        description: `Macro renamed from "${macro.name}" to "${trimmedName}".`,
+        description: `Macro renamed from "${macro.fileName}" to "${trimmedName}".`,
       })
     },
     [macros, renameMacro, toast],
@@ -171,24 +168,22 @@ function ProfilesContent() {
       const macro = macros.find((m) => m.id === macroId)
       if (!macro) return
 
-      if (!window.confirm(`Are you sure you want to delete the macro "${macro.name}"?`)) return
+      if (!window.confirm(`Are you sure you want to delete the macro "${macro.fileName}"?`)) return
 
       deleteMacro(macroId)
 
       toast({
         title: "Macro deleted",
-        description: `"${macro.name}" has been deleted.`,
+        description: `"${macro.fileName}" has been deleted.`,
       })
     },
     [macros, deleteMacro, toast],
   )
 
   const handleCreateNewMacro = useCallback(() => {
-    sendBatchedUpdates()
-
     const queryParams = new URLSearchParams({ profile: selectedProfile })
     router.push(`/macro-editor?${queryParams.toString()}`)
-  }, [selectedProfile, router, sendBatchedUpdates])
+  }, [selectedProfile, router])
 
   return (
     <main className="min-h-screen bg-background">

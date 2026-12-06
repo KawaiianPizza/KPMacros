@@ -62,8 +62,8 @@ export default function MacroEditorLayout() {
     if (isEditingExisting && currentMacroName) {
       return `Edit Macro: ${currentMacroName}`
     }
-    if (isEditingExisting && macro.name) {
-      return `Edit Macro: ${macro.name}`
+    if (isEditingExisting && macro.fileName) {
+      return `Edit Macro: ${macro.fileName}`
     }
     return "New Macro"
   }
